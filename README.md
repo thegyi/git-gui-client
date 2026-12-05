@@ -84,3 +84,7 @@ npm run tauri build      # outputs bundles in src-tauri/target/release/bundle
 | `npm run build`      | Type-check + production build   |
 | `npm run tauri dev`  | Full desktop dev loop           |
 | `npm run tauri build`| Release bundles                 |
+
+## Git MCP server
+
+The [standalone Git MCP server](git-mcp/README.md) lets a local MCP host inspect a selected repository over stdio with the desktop app closed.
