@@ -63,7 +63,12 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          workspaces: |
+            src-tauri -> target
+            git-mcp -> target
+
+      - name: Build Git MCP server
+        run: cargo build --release --locked --manifest-path git-mcp/Cargo.toml
 
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0.5
@@ -82,4 +87,14 @@ jobs:
           name: ${{ matrix.platform }}-bundles
           path: src-tauri/target/release/bundle/
           if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload Git MCP server as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}-git-mcp
+          path: |
+            git-mcp/target/release/git-gui-mcp
+            git-mcp/target/release/git-gui-mcp.exe
+          if-no-files-found: error
           retention-days: 30
