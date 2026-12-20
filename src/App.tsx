@@ -775,6 +775,7 @@ export default function App() {
               commitDetails={active.commitDetails}
               dataVersion={active.dataVersion}
               onOpenCommitDiff={openCommitDiff}
+              onJumpToCommit={jumpToCommit}
               onClearDiff={() => patchTab(active.path, { diffTarget: null })}
               fileHistoryPath={active.fileHistoryPath}
               onOpenFileHistory={openFileHistory}

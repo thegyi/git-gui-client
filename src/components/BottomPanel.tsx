@@ -13,6 +13,7 @@ interface Props {
   commitDetails: CommitDetails | null;
   dataVersion: number;
   onOpenCommitDiff: (hash: string, path: string) => void;
+  onJumpToCommit: (commitId: string) => void;
   onClearDiff: () => void;
   mutate: Mutate;
   onRebase?: (commitId: string) => void;
@@ -28,6 +29,7 @@ export default function BottomPanel({
   commitDetails,
   dataVersion,
   onOpenCommitDiff,
+  onJumpToCommit,
   onClearDiff,
   mutate,
   onRebase,
@@ -70,6 +72,7 @@ export default function BottomPanel({
             repoPath={repoPath}
             filePath={fileHistoryPath}
             onOpenCommit={onOpenCommitDiff}
+            onShowCommit={onJumpToCommit}
           />
         ) : tab === 'diff' ? (
           diffTarget ? (

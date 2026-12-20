@@ -1524,8 +1524,8 @@ select.input option {
   cursor: pointer;
 }
 
-.file-history-commit:hover:not(:disabled),
-.file-blame-line:hover:not(:disabled) {
+.file-history-commit:hover,
+.file-blame-line:hover:not(.disabled) {
   background: var(--bg-hover);
 }
 
@@ -1533,6 +1533,20 @@ select.input option {
 .file-blame-line code {
   color: var(--text-dim);
   font-size: 11px;
+}
+
+.commit-hash-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--blue);
+  cursor: pointer;
+  font: 11px monospace;
+}
+
+.commit-hash-link:hover,
+.commit-hash-link:focus-visible {
+  text-decoration: underline;
 }
 
 .file-history-subject {
@@ -1562,6 +1576,10 @@ select.input option {
   padding: 2px 8px;
   font-family: monospace;
   font-size: 11px;
+}
+
+.file-blame-line:not(.disabled) {
+  cursor: pointer;
 }
 
 .file-blame-number {

@@ -1,17 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { api, BlameLine, FileHistoryCommit } from '../api';
 
 interface Props {
   repoPath: string;
   filePath: string;
   onOpenCommit: (hash: string, path: string) => void;
+  onShowCommit: (hash: string) => void;
 }
 
 function timestamp(time: number): string {
   return time ? new Date(time * 1000).toLocaleString() : 'Uncommitted';
 }
 
-export default function FileHistoryPanel({ repoPath, filePath, onOpenCommit }: Props) {
+function rowKeyDown(e: KeyboardEvent<HTMLElement>, activate: () => void) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  activate();
+}
+
+export default function FileHistoryPanel({ repoPath, filePath, onOpenCommit, onShowCommit }: Props) {
   const [mode, setMode] = useState<'history' | 'blame'>('history');
   const [history, setHistory] = useState<FileHistoryCommit[]>([]);
   const [blame, setBlame] = useState<BlameLine[]>([]);
@@ -68,34 +76,65 @@ export default function FileHistoryPanel({ repoPath, filePath, onOpenCommit }: P
           <div className="panel-empty">No committed history found for this file.</div>
         )}
         {!loading && !error && mode === 'history' && history.map((commit) => (
-          <button
+          <div
             className="file-history-commit"
             key={commit.id}
+            role="button"
+            tabIndex={0}
             onClick={() => onOpenCommit(commit.id, filePath)}
+            onKeyDown={(e) => rowKeyDown(e, () => onOpenCommit(commit.id, filePath))}
             title={`${commit.author} · ${timestamp(commit.time)}`}
           >
-            <code>{commit.shortId}</code>
+            <button
+              type="button"
+              className="commit-hash-link"
+              title={`Show commit ${commit.shortId} in the commit list`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowCommit(commit.id);
+              }}
+            >
+              {commit.shortId}
+            </button>
             <span className="file-history-subject">{commit.subject || '(no subject)'}</span>
             <span className="file-history-author">{commit.author}</span>
             <time>{timestamp(commit.time)}</time>
-          </button>
+          </div>
         ))}
         {!loading && !error && mode === 'blame' && blame.length === 0 && (
           <div className="panel-empty">No blame information available.</div>
         )}
         {!loading && !error && mode === 'blame' && blame.map((line) => (
-          <button
-            className="file-blame-line"
+          <div
+            className={`file-blame-line${line.time ? '' : ' disabled'}`}
             key={`${line.lineNumber}:${line.commitId}`}
+            role={line.time ? 'button' : undefined}
+            tabIndex={line.time ? 0 : undefined}
             onClick={() => line.time && onOpenCommit(line.commitId, filePath)}
-            disabled={!line.time}
+            onKeyDown={(e) =>
+              line.time && rowKeyDown(e, () => onOpenCommit(line.commitId, filePath))
+            }
             title={line.summary || (line.time ? '' : 'Uncommitted line')}
           >
             <code className="file-blame-number">{line.lineNumber}</code>
-            <code className="file-blame-commit">{line.shortId}</code>
+            {line.time ? (
+              <button
+                type="button"
+                className="commit-hash-link file-blame-commit"
+                title={`Show commit ${line.shortId} in the commit list`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShowCommit(line.commitId);
+                }}
+              >
+                {line.shortId}
+              </button>
+            ) : (
+              <code className="file-blame-commit">{line.shortId}</code>
+            )}
             <span className="file-blame-author">{line.author || 'Uncommitted'}</span>
             <code className="file-blame-content">{line.content || ' '}</code>
-          </button>
+          </div>
         ))}
       </div>
     </div>
