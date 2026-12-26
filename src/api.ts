@@ -26,6 +26,39 @@ export interface GitlabProject {
   webUrl: string;
 }
 
+export interface GitlabPipeline {
+  id: number;
+  status: string;
+  source: string | null;
+  ref: string | null;
+  sha: string;
+  webUrl: string;
+  createdAt: string | null;
+}
+
+export interface GitlabJob {
+  id: number;
+  name: string;
+  stage: string;
+  status: string;
+  allowFailure: boolean;
+  duration: number | null;
+  failureReason: string | null;
+  webUrl: string | null;
+  /** Trigger jobs start another pipeline and have no log of their own. */
+  isTrigger: boolean;
+  downstreamPipeline: { webUrl: string | null } | null;
+}
+
+export interface JobLogChunk {
+  content: string;
+  nextOffset: number;
+  /** The log got shorter than the requested offset: start over from 0. */
+  reset: boolean;
+  /** Output between the requested offset and `content` was left out. */
+  skipped: boolean;
+}
+
 export interface GitHubSettings {
   hasToken: boolean;
 }
@@ -345,6 +378,12 @@ export const api = {
     invoke<string>('test_gitlab_connection', { url, token: token ?? null }),
   getGitlabProjects: (page = 1) =>
     invoke<GitlabProject[]>('get_gitlab_projects', { page }),
+  getGitlabPipelines: (path: string, remote: string, limit: number) =>
+    invoke<GitlabPipeline[]>('get_gitlab_pipelines', { path, remote, limit }),
+  getGitlabPipelineJobs: (path: string, remote: string, pipelineId: number) =>
+    invoke<GitlabJob[]>('get_gitlab_pipeline_jobs', { path, remote, pipelineId }),
+  getGitlabJobLog: (path: string, remote: string, jobId: number, offset: number) =>
+    invoke<JobLogChunk>('get_gitlab_job_log', { path, remote, jobId, offset }),
   getGitHubSettings: () => invoke<GitHubSettings>('get_github_settings'),
   saveGitHubSettings: (token?: string) =>
     invoke('save_github_settings', { token: token ?? null }),

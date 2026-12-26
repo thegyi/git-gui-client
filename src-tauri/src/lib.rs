@@ -1,6 +1,7 @@
 mod git;
 mod github;
 mod gitlab;
+mod gitlab_ci;
 
 use git::cli;
 use git::*;
@@ -573,6 +574,42 @@ async fn get_gitlab_projects(
 }
 
 #[tauri::command]
+async fn get_gitlab_pipelines(
+    app: AppHandle,
+    path: String,
+    remote: String,
+    limit: u32,
+) -> Result<Vec<gitlab_ci::Pipeline>, String> {
+    blocking(move || gitlab_ci::Client::for_repo(&app, &open(&path)?, &remote)?.pipelines(limit))
+        .await
+}
+
+#[tauri::command]
+async fn get_gitlab_pipeline_jobs(
+    app: AppHandle,
+    path: String,
+    remote: String,
+    pipeline_id: u64,
+) -> Result<Vec<gitlab_ci::Job>, String> {
+    blocking(move || gitlab_ci::Client::for_repo(&app, &open(&path)?, &remote)?.jobs(pipeline_id))
+        .await
+}
+
+#[tauri::command]
+async fn get_gitlab_job_log(
+    app: AppHandle,
+    path: String,
+    remote: String,
+    job_id: u64,
+    offset: u64,
+) -> Result<gitlab_ci::JobLogChunk, String> {
+    blocking(move || {
+        gitlab_ci::Client::for_repo(&app, &open(&path)?, &remote)?.job_log(job_id, offset)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn get_github_settings() -> Result<github::GitHubSettingsView, String> {
     blocking(|| Ok(github::settings_view())).await
 }
@@ -825,6 +862,9 @@ pub fn run() {
             clear_gitlab_settings,
             test_gitlab_connection,
             get_gitlab_projects,
+            get_gitlab_pipelines,
+            get_gitlab_pipeline_jobs,
+            get_gitlab_job_log,
             get_github_settings,
             save_github_settings,
             clear_github_settings,

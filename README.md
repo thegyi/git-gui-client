@@ -31,6 +31,7 @@ A GitKraken-style Git GUI built with **Tauri 2**, **React + TypeScript**, and a 
 - **Diff view** — Monaco editor with syntax highlighting, split/inline toggle, staged vs. unstaged vs. commit diffs, binary-file detection
 - **Commit controls** — commit message box with amend support (`Ctrl+Enter` to commit), staged-file counter
 - **GitLab project browser** — browse projects accessible to a configured self-hosted GitLab account and clone them directly into a new tab
+- **GitLab CI pipelines** — for repositories on the configured GitLab server, a Pipelines tab lists pipelines and their jobs with live statuses and follows the log of the running job in real time (the API token needs the `read_api` scope)
 - **GitHub repository browser** — browse and clone repositories accessible to a configured GitHub account; PATs are stored in the OS keyring and used for HTTPS remote operations
 - **Repository initialization** — create a repository in an empty directory, optionally with an initial README commit
 - Auto-refresh every 5s so external `git` operations show up live

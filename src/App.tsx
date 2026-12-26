@@ -28,6 +28,7 @@ import CommitBox from './components/CommitBox';
 import SettingsDialog from './components/SettingsDialog';
 import CloneDialog from './components/CloneDialog';
 import OpenRepoDialog from './components/OpenRepoDialog';
+import PipelinesPage from './components/PipelinesPage';
 import RebaseDialog from './components/RebaseDialog';
 import InitRepoDialog from './components/InitRepoDialog';
 
@@ -146,6 +147,7 @@ export default function App() {
   const [remoteBusy, setRemoteBusy] = useState<string | null>(null);
 
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('branches');
+  const [view, setView] = useState<'repository' | 'pipelines'>('repository');
   const [bottomTab, setBottomTab] = useState<BottomTab>('commit');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsProvider, setSettingsProvider] = useState<'gitlab' | 'github'>('gitlab');
@@ -699,12 +701,34 @@ export default function App() {
         onClose={closeTab}
         onNew={() => setOpenDialogOpen(true)}
       />
+      {active?.info?.gitlabMatched && (
+        <nav className="bottom-tabs" aria-label="Repository views">
+          <button
+            className={`tab ${view === 'repository' ? 'active' : ''}`}
+            onClick={() => setView('repository')}
+          >
+            Repository
+          </button>
+          <button
+            className={`tab ${view === 'pipelines' ? 'active' : ''}`}
+            onClick={() => setView('pipelines')}
+          >
+            Pipelines
+          </button>
+        </nav>
+      )}
       {!active ? (
         <Welcome
           onOpen={(p) => void openRepo(p)}
           onCreate={() => setInitRepoOpen(true)}
           recentRepos={recentRepos}
           onRemoveRecent={removeRecentRepo}
+        />
+      ) : view === 'pipelines' && active.info?.gitlabMatched ? (
+        <PipelinesPage
+          key={`${active.path}\n${active.selectedRemote}`}
+          repoPath={active.path}
+          remote={active.selectedRemote}
         />
       ) : (
         <div className="main">

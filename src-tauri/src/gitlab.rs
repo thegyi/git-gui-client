@@ -150,7 +150,27 @@ pub fn clear_settings(app: &tauri::AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod review_link_tests {
-    use super::{review_link, GitlabFileConfig};
+    use super::{project_path, review_link, GitlabFileConfig};
+
+    #[test]
+    fn finds_project_path_for_http_and_ssh_remotes() {
+        let server = "https://gitlab.example.test";
+        for remote in [
+            "https://gitlab.example.test/group/sub/app.git",
+            "https://user@gitlab.example.test/group/sub/app",
+            "git@gitlab.example.test:group/sub/app.git",
+            "ssh://git@gitlab.example.test:2222/group/sub/app.git",
+        ] {
+            assert_eq!(project_path(remote, server).as_deref(), Some("group/sub/app"), "{remote}");
+        }
+        assert_eq!(
+            project_path("https://host.test/gitlab/group/app.git", "https://host.test/gitlab").as_deref(),
+            Some("group/app")
+        );
+        assert_eq!(project_path("git@github.com:org/app.git", server), None);
+        assert_eq!(project_path("https://gitlab.example.test:8443/g/app", server), None);
+        assert_eq!(project_path("git@gitlab.example.test:group/app.git", ""), None);
+    }
 
     #[test]
     fn creates_github_compare_links_for_https_and_ssh_remotes() {
@@ -283,14 +303,36 @@ pub fn repo_remote_urls(repo: &Repository) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Does any of the repo's http(s) remotes point at the configured GitLab host?
+/// Does any of the repo's HTTP or SSH remotes point at the configured GitLab?
 pub fn repo_uses_gitlab(repo: &Repository, gitlab_url: &str) -> bool {
-    let Some(want) = authority_of(gitlab_url) else {
-        return false;
-    };
     repo_remote_urls(repo)
         .iter()
-        .any(|u| authority_of(u).as_deref() == Some(want.as_str()))
+        .any(|u| project_path(u, gitlab_url).is_some())
+}
+
+/// `group/project` path of a remote on the configured GitLab server, or None
+/// when the remote is hosted elsewhere.
+pub fn project_path(remote_url: &str, gitlab_url: &str) -> Option<String> {
+    let is_http = remote_url.trim().starts_with("http://") || remote_url.trim().starts_with("https://");
+    let (host, path) = web_location(remote_url)?;
+    let (want, base_path) = web_location(&format!("{}/", normalize_url(gitlab_url)))?;
+    let same_host = if is_http {
+        host == want
+    } else {
+        // SSH listens on a different port than the web interface.
+        host.split(':').next() == want.split(':').next()
+    };
+    if !same_host {
+        return None;
+    }
+    let mut path = path.trim_matches('/');
+    let base_path = base_path.trim_matches('/');
+    if is_http && !base_path.is_empty() {
+        // GitLab installed under a relative URL, e.g. https://host/gitlab.
+        path = path.strip_prefix(base_path)?.strip_prefix('/')?;
+    }
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    path.contains('/').then(|| path.to_string())
 }
 
 pub fn review_link(
@@ -352,7 +394,7 @@ fn web_location(remote_url: &str) -> Option<(String, String)> {
     Some((host, path))
 }
 
-fn path_encode(value: &str) -> String {
+pub fn path_encode(value: &str) -> String {
     value
         .bytes()
         .map(|byte| {
